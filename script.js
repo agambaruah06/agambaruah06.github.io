@@ -70,6 +70,14 @@ document.addEventListener("DOMContentLoaded", function () {
       if (selectValue) selectValue.innerText = this.innerText;
       elementToggleFunc(select);
       filterFunc(selectedValue);
+      filterBtn.forEach(btn => {
+        if (btn.innerText.trim().toLowerCase() === selectedValue.trim()) {
+          btn.classList.add("active");
+          lastClickedBtn = btn;
+        } else {
+          btn.classList.remove("active");
+        }
+      });
     });
   }
 
@@ -187,28 +195,57 @@ function filterFunc(selectedValue) {
   if (projModalCloseBtn) projModalCloseBtn.addEventListener("click", toggleProjModal);
   if (projOverlay) projOverlay.addEventListener("click", toggleProjModal);
 
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      if (projModalContainer && projModalContainer.classList.contains("active")) {
+        toggleProjModal();
+      }
+      if (modalContainer && modalContainer.classList.contains("active")) {
+        testimonialsModalFunc();
+      }
+    }
+  });
+
   const navigationLinks = document.querySelectorAll("[data-nav-link]");
   const pages = document.querySelectorAll("[data-page]");
 
+  const activatePage = (targetPage) => {
+    let matched = false;
+    pages.forEach((page) => {
+      if (page.dataset.page === targetPage) {
+        page.classList.add("active");
+        matched = true;
+      } else {
+        page.classList.remove("active");
+      }
+    });
+    if (!matched) return;
+    navigationLinks.forEach((link) => {
+      const linkPage = link.innerText.trim().toLowerCase();
+      link.classList.toggle("active", linkPage === targetPage);
+    });
+  };
+
   navigationLinks.forEach((navLink) => {
     navLink.addEventListener("click", function () {
-      const targetPage = navLink.innerText.toLowerCase();
-      pages.forEach((page) => {
-        if (page.dataset.page === targetPage) {
-          page.classList.add("active");
-        } else {
-          page.classList.remove("active");
-        }
-      });
-      navigationLinks.forEach((link) => link.classList.remove("active"));
-      navLink.classList.add("active");
+      const targetPage = navLink.innerText.trim().toLowerCase();
+      activatePage(targetPage);
+      if (history.replaceState) {
+        history.replaceState(null, "", targetPage === "about" ? window.location.pathname : `#${targetPage}`);
+      }
       window.scrollTo(0, 0);
     });
   });
 
+  if (window.location.hash) {
+    const initialPage = window.location.hash.replace("#", "").trim().toLowerCase();
+    activatePage(initialPage);
+  }
+
   // Interactive Mouse Cursor Radial Glow & Cosmic Starlight Particle Trail
+  const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const canvas = document.getElementById("bg-glow-canvas");
-  if (canvas) {
+  if (canvas && !prefersReducedMotion) {
     const ctx = canvas.getContext("2d");
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
