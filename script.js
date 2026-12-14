@@ -113,13 +113,55 @@ function filterFunc(selectedValue) {
   const form = document.querySelector("[data-form]");
   const formInputs = document.querySelectorAll("[data-form-input]");
   const formBtn = document.querySelector("[data-form-btn]");
+  const formStatus = document.querySelector("[data-form-status]");
 
   for (let i = 0; i < formInputs.length; i++) {
     formInputs[i].addEventListener("input", function () {
-      if (form && form.checkValidity()) {
+      if (formStatus) {
+        formStatus.textContent = "";
+        formStatus.className = "form-status";
+      }
+      if (form && formBtn && form.checkValidity()) {
         formBtn.removeAttribute("disabled");
-      } else {
+      } else if (formBtn) {
         formBtn.setAttribute("disabled", "");
+      }
+    });
+  }
+
+  if (form) {
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!form.checkValidity()) return;
+
+      const btnLabel = formBtn ? formBtn.querySelector("span") : null;
+      if (formBtn) formBtn.setAttribute("disabled", "");
+      if (btnLabel) btnLabel.textContent = "Sending...";
+
+      try {
+        const res = await fetch(form.action, {
+          method: form.method || "POST",
+          body: new FormData(form),
+          headers: { Accept: "application/json" }
+        });
+
+        if (res.ok) {
+          form.reset();
+          if (formStatus) {
+            formStatus.textContent = "Message sent. Thank you for reaching out.";
+            formStatus.className = "form-status success";
+          }
+        } else {
+          throw new Error("Request failed");
+        }
+      } catch (err) {
+        if (formBtn) formBtn.removeAttribute("disabled");
+        if (formStatus) {
+          formStatus.textContent = "Could not send right now. Please email agam.baruah@students.iiserpune.ac.in directly.";
+          formStatus.className = "form-status error";
+        }
+      } finally {
+        if (btnLabel) btnLabel.textContent = "Send Message";
       }
     });
   }
